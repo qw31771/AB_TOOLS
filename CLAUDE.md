@@ -37,16 +37,22 @@ AB_TOOLS/ - 项目根目录
 │   ├── icons/ - 图标资源目录，用于存放插件所需的所有图标文件
 │   ├── prefs/ - 运行时偏好数据目录，存放各模块的 JSON 偏好文件
 │   └── ui/ - 界面文件目录，包含PySide2界面实现
-│       ├── __init__.py - UI模块接口：show() 显示主窗口，导出 Abqt / AbWidgets
+│       ├── __init__.py - UI模块接口：show() 显示主窗口，导出 Abqt / AbGui / AbWidgets
 │       ├── main_window.py - 主窗口界面实现（QDockWidget，纯布局编排）
+│       ├── top_panel.py - 上方面板（树形文件夹 → 脚本列表）
+│       ├── bottom_panel.py - 下方面板（占位）
 │       ├── Abqt/ - UI 逻辑层（Qt 行为辅助，非可视控件）
 │       │   ├── __init__.py - 对外接口：聚合导出逻辑函数
 │       │   └── helpers.py - 通用行为：存活判断 / 窗口居中 / 等待光标 / 样式刷新
-│       └── AbWidgets/ - 自定义UI组件目录（可视控件）
-│           ├── __init__.py - 组件模块初始化文件
-│           ├── sidebar.py - 右侧折叠侧边栏控件（抓取条 + 折叠/展开交互）
-│           ├── statusbar.py - 全局状态栏单例（底部状态文字 + 进度条）
-│           └── toolbar.py - 按钮栏（横幅下方的操作按钮横条）
+│       ├── AbWidgets/ - 可复用基础控件目录（每个控件一个脚本）
+│       │   ├── __init__.py - 控件模块初始化文件
+│       │   ├── sidebar.py - 右侧折叠侧边栏控件（抓取条 + 折叠/展开交互）
+│       │   ├── statusbar.py - 全局状态栏单例（底部状态文字 + 进度条）
+│       │   ├── toolbar.py - 按钮栏（横幅下方的操作按钮横条）
+│       │   └── menu_bar.py - 顶部菜单栏（帮助/设置等图片按钮）
+│       └── AbGui/ - 完整交互组件目录（每个组件一个脚本）
+│           ├── __init__.py - UI模块初始化文件
+│           └── imageBtn.py - 图片按钮（三态透明度切换）
 ├── tools/ - 工具脚本目录（规划中，尚未创建）
 ├── tools_icons/ - 工具图标目录（规划中，尚未创建）
 └── tools_run/ - 工具运行目录（规划中，尚未创建）
@@ -72,7 +78,7 @@ AB_TOOLS/ - 项目根目录
     * **批处理保护**：`batch` 模式下自动跳过工具架与状态栏创建，避免后台启动报错。
     * **交互逻辑**：创建 `shelfButton`（单图标）及隔离符。
     * **路由逻辑**：按钮触发后，调用 `ui/` 目录下的接口，不直接包含 UI 布局代码。
-* **UI 表现层 (`ab_tools/ui/`)**：基于 PySide2 的 `QDockWidget` 实现可停靠的窗口；batch/界面未就绪时返回 `None` 而不报错。
+* **UI 表现层 (`ab_tools/ui/`)**：基于 PySide2 的 `QDockWidget` 窗口；内容依次为横幅 → 菜单栏 → 按钮栏 → 上下分割面板（`Top_Panel` 树形列表 / `Bottom_Panel`）→ 状态栏，右侧为可折叠侧边栏；batch/界面未就绪时返回 `None` 而不报错。
 
 ## 3. 开发规范 (AI 与开发者必读)
 
@@ -136,18 +142,19 @@ AB_TOOLS/ - 项目根目录
       例：`from ab_tools import logger; logger.info("xxx")`
     * **接口与逻辑分离**：每个子目录内的 `__init__.py` 只做结构导入和常量定义，逻辑实现在同目录的其他文件中。
     * **文档同步**：新增模块后同步更新本项目结构部分。
-9.  **UI 分层规范**：
-    * **AbWidgets**：只放可视控件（view），负责界面构件与布局，不得承载通用行为工具。
-    * **Abqt**：只放 Qt 行为/逻辑工具（非可视），如控件存活判断、窗口居中、等待光标、动态样式刷新。
-    * **统一出口**：外部通过 `from ab_tools.ui import Abqt` / `AbWidgets` 使用，禁止在业务脚本里重复实现通用行为。
-    * **扩展方式**：新增逻辑在 `Abqt/helpers.py`（或同级新文件）实现，再到 `Abqt/__init__.py` 导入并加入 `__all__`。
+9.  **UI 模块分层规范**：
+    * **AbWidgets**：存放可复用基础控件（Sidebar、StatusBar、ToolBar、MenuBar 等），每个控件独立为一个脚本。
+    * **AbGui**：存放完整交互 UI 组件（ImageButton、自定义面板、对话框等），每个组件独立为一个脚本。
+    * **Abqt**：只放 Qt 行为/逻辑工具（非可视），如控件存活判断、窗口居中、等待光标、动态样式刷新；可视控件不得放这里。
+    * **接口聚合**：各自的 `__init__.py` 只做结构导入与导出，外部统一通过 `from ab_tools.ui import Abqt` / `AbGui` / `AbWidgets` 访问，严禁直接导入内部脚本。
+    * **新增组件**：基础控件放 AbWidgets，交互 UI 放 AbGui，通用行为放 Abqt（`helpers.py` 实现后在 `Abqt/__init__.py` 导出）。
 
 
 ##  操作指南
 1.  **安装**：将整个 `AB_TOOLS` 文件夹存放在任意位置，拖拽 `install.py` 到 Maya 视图窗口。
 2.  **启动**：点击工具架 `AB_TOOLS` 上的图标。
 3.  **开发**：在 `ui/` 目录下编写新界面，在 `main.py` 中注册对应的启动按钮。
-4.  **UI 分层**：可视控件放 `ui/AbWidgets/`；通用行为逻辑放 `ui/Abqt/helpers.py`，再从 `Abqt/__init__.py` 导出。
+4.  **UI 分层**：基础控件放 `ui/AbWidgets/`，交互组件放 `ui/AbGui/`；通用行为逻辑放 `ui/Abqt/helpers.py`，再从 `Abqt/__init__.py` 导出。
 
 ### 脚本格式规范
 * **编码**：统一使用 `# -*- coding: utf-8 -*-`。
@@ -164,6 +171,16 @@ AB_TOOLS/ - 项目根目录
 **严禁**在 逻辑文件中硬编码业务数值。
 
 ##  可操作维护记录 (上下文追踪)
+
+### 2026-12-18: 合并远端 e53dbeb（树形面板 / AbGui / MenuBar）
+* **背景**：推送被拒，远端 `origin/main` 多出提交 `e53dbeb 添加tree`；本地提交 `db54d96` 基于旧结构，config 命名与 UI 布局均不同
+* **合并结果**：
+  * 采用远端新结构：config 类名改用 `Title / Object_Name / Shelf_Name / Ui / Main_Window / Top_Panel / Bottom_Panel / Banner / Splitter / Footer / Menu_Bar / Image_Button / Side_Bar / Context_Menu`；保留 `top_panel.py`、`bottom_panel.py`、`menu_bar.py`、`AbGui/` 与新增图标
+  * 本地修复按远端命名重新落地：batch 保护、主窗口 None 保护、StatusBar 自动重建/release、安装编码、事件跨线程、状态栏/图标创建保护、硬编码收敛（新增 `Layout`、`Tool_Bar`、`Text` 类，并给 `Name`/`Main_Window`/`Banner`/`Splitter`/`Footer`/`Side_Bar` 增加字段）
+  * 保留本地 `Abqt` 与 `toolbar.py`（横幅下方按钮栏，与 `MenuBar` 共存）；`AbWidgets` 导出 `ToolBar`/`MenuBar`，`ui` 导出 `Abqt`/`AbGui`/`AbWidgets`
+  * 清理仍生效：`.gitignore`、不跟踪 `*.pyc` 与 `prefs/window.json`、删除 `base.md`/`.claude/settings.local.json`/`icons/edit/`
+  * 文档合并：`SKILL.md` 将远端“UI 模块分类规范”与本地“UI 分层规范”合并为 `AbWidgets`/`AbGui`/`Abqt` 三类
+* **验证**：mayapy 2022 编译通过；batch 下 `init()`/`run()` 正常；缺陷冒烟通过；config 契约检查 0 缺失
 
 ### 2026-12-09: 批处理启动修复与仓库清理
 * **修改目标**：修复 batch 模式报错，清理无用文件/过期记录，保证提交完整

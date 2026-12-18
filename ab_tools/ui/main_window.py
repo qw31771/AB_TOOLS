@@ -6,6 +6,8 @@ import maya.OpenMayaUI as omui
 from .. import config
 from .AbWidgets.statusbar import StatusBar
 from . import AbWidgets
+from .top_panel import Top_Panel
+from .bottom_panel import Bottom_Panel
 
 
 def _maya_main_window():
@@ -23,8 +25,8 @@ def _maya_main_window():
 
 
 def _clear_layout(widget_or_layout):
-    """把控件的四周边距/间距清零（数值来自 config.Layout）"""
-    value = int(config.Layout.MARGIN)
+    """把控件的四周边距清零（数值来自 config.Layout）"""
+    value = int(config.Layout.Margin)
     widget_or_layout.setContentsMargins(value, value, value, value)
 
 
@@ -32,46 +34,49 @@ class ABToolsWindow(QtWidgets.QDockWidget):
 
     def __init__(self, parent=None):
         super(ABToolsWindow, self).__init__(parent)
-        self.setWindowTitle(config.Name.TITLE)
-        self.setObjectName(config.Name.OBJECT_NAME)
-        self.setMinimumWidth(config.MainWindow.MIN_WIDTH)
+        self.setWindowTitle(config.Name.Title)
+        self.setObjectName(config.Name.Object_Name)
+        self.setMinimumWidth(config.Main_Window.Min_Width)
         _clear_layout(self)
-        self.setStyleSheet(config.MainWindow.DOCK_STYLE)
+        self.setStyleSheet(config.Main_Window.Dock_Style)
 
         # 中央容器 [内容区 | 侧边栏]
         central = QtWidgets.QWidget()
         central.setAttribute(QtCore.Qt.WA_StyledBackground, True)
         _clear_layout(central)
-        central.setStyleSheet(config.MainWindow.CENTRAL_STYLE.format(
-            bg=config.MainWindow.BG_COLOR))
+        central.setStyleSheet(config.Main_Window.Central_Style.format(
+            bg=config.Main_Window.Bg_Color))
         self.setWidget(central)
 
         layout = QtWidgets.QHBoxLayout(central)
         _clear_layout(layout)
-        layout.setSpacing(int(config.Layout.SPACING))
+        layout.setSpacing(int(config.Layout.Spacing))
 
         # 内容区
         self._content = QtWidgets.QWidget()
-        self._content.setStyleSheet(config.MainWindow.CONTENT_STYLE.format(
-            bg=config.MainWindow.BG_COLOR))
+        self._content.setStyleSheet(config.Main_Window.Content_Style.format(
+            bg=config.Main_Window.Bg_Color))
         content_layout = QtWidgets.QVBoxLayout(self._content)
         _clear_layout(content_layout)
-        content_layout.setSpacing(int(config.Layout.SPACING))
+        content_layout.setSpacing(int(config.Layout.Spacing))
 
         # 顶部图标横幅
         banner = QtWidgets.QLabel()
-        banner.setFixedHeight(int(config.MainWindow.BANNER_HEIGHT))
-        banner.setMinimumWidth(config.MainWindow.MIN_WIDTH)
+        banner.setFixedHeight(int(config.Banner.Height))
+        banner.setMinimumWidth(config.Main_Window.Min_Width)
         banner.setSizePolicy(
             QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
-        banner.setMargin(int(config.MainWindow.BANNER_PADDING))
+        banner.setMargin(int(config.Banner.Padding))
         banner.setScaledContents(True)
         banner.setAlignment(QtCore.Qt.AlignCenter)
-        icon_path = config.get_icon(config.Name.BANNER)
+        icon_path = config.get_icon(config.Name.Banner)
         pixmap = QtGui.QPixmap(icon_path)
         if not pixmap.isNull():
             banner.setPixmap(pixmap)
         content_layout.addWidget(banner)
+
+        # 菜单栏
+        content_layout.addWidget(AbWidgets.MenuBar())
 
         # 按钮栏（横幅下方）
         self._toolbar = AbWidgets.ToolBar()
@@ -91,33 +96,18 @@ class ABToolsWindow(QtWidgets.QDockWidget):
         layout.addWidget(self._sidebar)
 
     def _splitter_init(self):
-        """上下分割区"""
         self._splitter = QtWidgets.QSplitter(QtCore.Qt.Vertical)
-        self._splitter.setHandleWidth(
-            int(config.MainWindow.SPLITTER_HANDLE_WIDTH))
-        self._splitter.setStyleSheet(config.MainWindow.SPLITTER_STYLE.format(
-            color=config.MainWindow.SPLITTER_HANDLE))
+        self._splitter.setHandleWidth(int(config.Splitter.Handle_Width))
+        self._splitter.setStyleSheet(config.Splitter.Style.format(
+            color=config.Splitter.Handle_Bg_Color))
 
-        top = QtWidgets.QWidget()
-        top.setMinimumSize(int(config.Layout.MIN_SIZE),
-                           int(config.Layout.MIN_SIZE))
-        top.setStyleSheet(config.MainWindow.TOP_STYLE.format(
-            color=config.MainWindow.TOP_BG_COLOR))
-        self._splitter.addWidget(top)
-
-        bottom = QtWidgets.QWidget()
-        bottom.setMinimumSize(int(config.Layout.MIN_SIZE),
-                              int(config.Layout.MIN_SIZE))
-        bottom.setStyleSheet(config.MainWindow.BOTTOM_STYLE.format(
-            color=config.MainWindow.BOTTOM_BG_COLOR))
-        self._splitter.addWidget(bottom)
-
-        self._splitter.setChildrenCollapsible(True)
+        self._splitter.addWidget(Top_Panel())
+        self._splitter.addWidget(Bottom_Panel())
 
         # 防抖保存：拖拽停止后写入 JSON，避免高频磁盘 IO 导致 4K 屏幕卡顿
         self._save_timer = QtCore.QTimer()
         self._save_timer.setSingleShot(True)
-        self._save_timer.setInterval(config.MainWindow.SAVE_DEBOUNCE_MS)
+        self._save_timer.setInterval(config.Main_Window.Save_Debounce_Ms)
         self._save_timer.timeout.connect(
             lambda: config.save_splitter_sizes(self._splitter.sizes()))
         self._splitter.splitterMoved.connect(self._save_timer.start)
@@ -140,7 +130,7 @@ def show_main_ui():
     if maya_win is None:
         return None
 
-    old = maya_win.findChild(QtWidgets.QDockWidget, config.Name.OBJECT_NAME)
+    old = maya_win.findChild(QtWidgets.QDockWidget, config.Name.Object_Name)
     if old is not None:
         maya_win.removeDockWidget(old)
         old.deleteLater()
@@ -148,5 +138,4 @@ def show_main_ui():
     ui = ABToolsWindow(parent=maya_win)
     maya_win.addDockWidget(QtCore.Qt.RightDockWidgetArea, ui)
     ui.show()
-
     return ui

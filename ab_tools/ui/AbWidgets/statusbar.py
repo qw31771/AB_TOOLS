@@ -39,29 +39,29 @@ class StatusBar:
 
     def _build(self):
         w = QtWidgets.QWidget()
-        w.setFixedHeight(int(config.MainWindow.FOOTER_HEIGHT))
-        w.setStyleSheet(config.StatusBar.WIDGET_STYLE.format(
-            bg=config.MainWindow.BG_COLOR,
-            text=config.MainWindow.FOOTER_TEXT,
-            border=config.StatusBar.BORDER_WIDTH,
-            border_color=config.MainWindow.FOOTER_BORDER))
+        w.setFixedHeight(int(config.Footer.Height))
+        w.setStyleSheet(config.Footer.Widget_Style.format(
+            bg=config.Main_Window.Bg_Color,
+            text=config.Footer.Text_Color,
+            border=config.Footer.Border_Width,
+            border_color=config.Footer.Border_Color))
 
         layout = QtWidgets.QVBoxLayout(w)
         layout.setContentsMargins(
-            int(config.Layout.MARGIN), int(config.Layout.MARGIN),
-            int(config.Layout.MARGIN), int(config.Layout.MARGIN))
-        layout.setSpacing(int(config.Layout.SPACING))
+            int(config.Layout.Margin), int(config.Layout.Margin),
+            int(config.Layout.Margin), int(config.Layout.Margin))
+        layout.setSpacing(int(config.Layout.Spacing))
 
-        self._label = QtWidgets.QLabel(config.StatusBar.IDLE_TEXT)
+        self._label = QtWidgets.QLabel(config.Footer.Idle_Text)
         self._label.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter)
-        self._label.setStyleSheet(config.StatusBar.LABEL_STYLE.format(
-            size=int(config.MainWindow.FOOTER_FONT_SIZE)))
+        self._label.setStyleSheet(config.Footer.Label_Style.format(
+            size=int(config.Footer.Font_Size)))
         layout.addWidget(self._label)
 
         self._bar = QtWidgets.QProgressBar()
-        self._bar.setRange(config.StatusBar.PROGRESS_MIN,
-                           config.StatusBar.PROGRESS_MAX)
-        self._bar.setValue(config.StatusBar.PROGRESS_MIN)
+        self._bar.setRange(config.Footer.Progress_Min,
+                           config.Footer.Progress_Max)
+        self._bar.setValue(config.Footer.Progress_Min)
         self._bar.setTextVisible(False)
         layout.addWidget(self._bar)
 
@@ -90,6 +90,6 @@ class StatusBar:
         self._ensure()
         if self._bar is None:
             return
-        low = config.StatusBar.PROGRESS_MIN
-        high = config.StatusBar.PROGRESS_MAX
+        low = config.Footer.Progress_Min
+        high = config.Footer.Progress_Max
         self._bar.setValue(max(low, min(high, int(value))))

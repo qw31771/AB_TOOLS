@@ -15,15 +15,15 @@ class ToolBar(QtWidgets.QWidget):
 
     def __init__(self, parent=None):
         super(ToolBar, self).__init__(parent)
-        self.setFixedHeight(int(config.MainWindow.TOOLBAR_HEIGHT))
+        self.setFixedHeight(int(config.Tool_Bar.Height))
         self.setStyleSheet(
-            f"background-color: {config.MainWindow.TOOLBAR_BG};")
+            f"background-color: {config.Tool_Bar.Bg_Color};")
 
         self._layout = QtWidgets.QHBoxLayout(self)
-        margin = int(config.ToolBar.MARGIN)
-        edge = int(config.Layout.MARGIN)
+        margin = int(config.Tool_Bar.Margin)
+        edge = int(config.Layout.Margin)
         self._layout.setContentsMargins(margin, edge, margin, edge)
-        self._layout.setSpacing(int(config.ToolBar.SPACING))
+        self._layout.setSpacing(int(config.Tool_Bar.Spacing))
         self._layout.addStretch()
 
     def add_button(self, label, callback=None, icon_path=None):
@@ -39,12 +39,12 @@ class ToolBar(QtWidgets.QWidget):
         """
         btn = QtWidgets.QPushButton(label)
         btn.setCursor(QtCore.Qt.PointingHandCursor)
-        btn.setStyleSheet(config.ToolBar.BTN_STYLE.format(
-            text=config.ToolBar.BTN_TEXT,
-            padding=config.ToolBar.BTN_PADDING,
-            font=int(config.ToolBar.BTN_FONT_SIZE),
-            hover=config.MainWindow.TOOLBAR_BTN_HOVER,
-            radius=int(config.ToolBar.BTN_RADIUS)))
+        btn.setStyleSheet(config.Tool_Bar.Btn_Style.format(
+            text=config.Tool_Bar.Btn_Text_Color,
+            padding=config.Tool_Bar.Btn_Padding,
+            font=int(config.Tool_Bar.Btn_Font_Size),
+            hover=config.Tool_Bar.Btn_Hover_Color,
+            radius=int(config.Tool_Bar.Btn_Radius)))
         if icon_path:
             btn.setIcon(QtGui.QIcon(icon_path))
         if callback:
