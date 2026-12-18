@@ -39,7 +39,7 @@ description: AB Tools 项目开发规范，AI 和开发者必须遵守的编码�
 | 安装 | `install.py` | 拖放安装，注入 sys.path；userSetup.py 按编码探测读写并备份 |
 | 引导 | `ab_tools/__init__.py` | 模块重载，提供 init/run 入口 |
 | 逻辑 | `ab_tools/main.py` | 工具架创建、按钮注册、UI 路由；batch 模式跳过界面创建 |
-| 表现 | `ab_tools/ui/` | PySide2 界面实现（QDockWidget）；AbWidgets 控件 / AbGui 交互组件 / Abqt 行为；界面未就绪时返回 None |
+| 表现 | `ab_tools/ui/` | PySide2 界面实现（QDockWidget）；AbWidgets 基础控件 / AbGui 交互组件；界面未就绪时返回 None |
 
 ## 目录与文件约束
 
@@ -62,9 +62,8 @@ description: AB Tools 项目开发规范，AI 和开发者必须遵守的编码�
 
 - `ui/AbWidgets/`：可复用基础控件（Sidebar、StatusBar、ToolBar、MenuBar），每个一个脚本
 - `ui/AbGui/`：完整交互 UI 组件（ImageButton、面板、对话框），每个一个脚本
-- `ui/Abqt/`：Qt 行为/逻辑工具（非可视），如控件存活判断、窗口居中、等待光标、动态样式刷新
-- **接口聚合**：通过各自 `__init__.py` 导入；外部统一 `from ab_tools.ui import Abqt` / `AbGui` / `AbWidgets`，禁止直接导入内部脚本
-- **新增组件**：基础控件放 AbWidgets，交互 UI 放 AbGui，通用行为放 Abqt（`helpers.py` 实现后在 `Abqt/__init__.py` 导出并加入 `__all__`）
+- **接口聚合**：通过各自 `__init__.py` 导入；外部统一 `from ab_tools.ui import AbGui` / `AbWidgets`，禁止直接导入内部脚本
+- **新增组件**：基础控件放 AbWidgets，交互 UI 放 AbGui（在对应 `__init__.py` 中导出）
 
 ## 事件管理规范
 
@@ -90,10 +89,6 @@ description: AB Tools 项目开发规范，AI 和开发者必须遵守的编码�
 - **根接口提升**：需要对外暴露的模块，在 `ab_tools/__init__.py` 中 `from .core import xxx` 提升
 - **统一调用**：外部统一 `from ab_tools import xxx`，`xxx.功能()` 调用
 - **接口与逻辑分离**：每个子目录内 `__init__.py` 只做结构导入和常量定义
-
-## UI 模块分类规范
-
-- 已合并至「UI 模块分层规范」，以该节为准。
 
 ## 脚本格式规范
 

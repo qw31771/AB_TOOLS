@@ -37,13 +37,10 @@ AB_TOOLS/ - 项目根目录
 │   ├── icons/ - 图标资源目录，用于存放插件所需的所有图标文件
 │   ├── prefs/ - 运行时偏好数据目录，存放各模块的 JSON 偏好文件
 │   └── ui/ - 界面文件目录，包含PySide2界面实现
-│       ├── __init__.py - UI模块接口：show() 显示主窗口，导出 Abqt / AbGui / AbWidgets
+│       ├── __init__.py - UI模块接口：show() 显示主窗口，导出 AbGui / AbWidgets
 │       ├── main_window.py - 主窗口界面实现（QDockWidget，纯布局编排）
 │       ├── top_panel.py - 上方面板（树形文件夹 → 脚本列表）
 │       ├── bottom_panel.py - 下方面板（占位）
-│       ├── Abqt/ - UI 逻辑层（Qt 行为辅助，非可视控件）
-│       │   ├── __init__.py - 对外接口：聚合导出逻辑函数
-│       │   └── helpers.py - 通用行为：存活判断 / 窗口居中 / 等待光标 / 样式刷新
 │       ├── AbWidgets/ - 可复用基础控件目录（每个控件一个脚本）
 │       │   ├── __init__.py - 控件模块初始化文件
 │       │   ├── sidebar.py - 右侧折叠侧边栏控件（抓取条 + 折叠/展开交互）
@@ -145,16 +142,15 @@ AB_TOOLS/ - 项目根目录
 9.  **UI 模块分层规范**：
     * **AbWidgets**：存放可复用基础控件（Sidebar、StatusBar、ToolBar、MenuBar 等），每个控件独立为一个脚本。
     * **AbGui**：存放完整交互 UI 组件（ImageButton、自定义面板、对话框等），每个组件独立为一个脚本。
-    * **Abqt**：只放 Qt 行为/逻辑工具（非可视），如控件存活判断、窗口居中、等待光标、动态样式刷新；可视控件不得放这里。
-    * **接口聚合**：各自的 `__init__.py` 只做结构导入与导出，外部统一通过 `from ab_tools.ui import Abqt` / `AbGui` / `AbWidgets` 访问，严禁直接导入内部脚本。
-    * **新增组件**：基础控件放 AbWidgets，交互 UI 放 AbGui，通用行为放 Abqt（`helpers.py` 实现后在 `Abqt/__init__.py` 导出）。
+    * **接口聚合**：各自的 `__init__.py` 只做结构导入与导出，外部统一通过 `from ab_tools.ui import AbGui` / `AbWidgets` 访问，严禁直接导入内部脚本。
+    * **新增组件**：基础控件放 AbWidgets，交互 UI 放 AbGui（在对应 `__init__.py` 中导出）。
 
 
 ##  操作指南
 1.  **安装**：将整个 `AB_TOOLS` 文件夹存放在任意位置，拖拽 `install.py` 到 Maya 视图窗口。
 2.  **启动**：点击工具架 `AB_TOOLS` 上的图标。
 3.  **开发**：在 `ui/` 目录下编写新界面，在 `main.py` 中注册对应的启动按钮。
-4.  **UI 分层**：基础控件放 `ui/AbWidgets/`，交互组件放 `ui/AbGui/`；通用行为逻辑放 `ui/Abqt/helpers.py`，再从 `Abqt/__init__.py` 导出。
+4.  **UI 分层**：基础控件放 `ui/AbWidgets/`，交互组件放 `ui/AbGui/`。
 
 ### 脚本格式规范
 * **编码**：统一使用 `# -*- coding: utf-8 -*-`。
@@ -171,6 +167,11 @@ AB_TOOLS/ - 项目根目录
 **严禁**在 逻辑文件中硬编码业务数值。
 
 ##  可操作维护记录 (上下文追踪)
+
+### 2026-12-18: 移除 Abqt（统一使用 AbGui）
+* **背景**：远端已将自定义 UI 统一为 `AbGui`，`Abqt` 与 `AbGui` 职责重叠
+* **修改**：删除 `ab_tools/ui/Abqt/`（`__init__.py`、`helpers.py`）；`ui/__init__.py` 不再导出 `Abqt`；`AbWidgets/statusbar.py` 恢复用 `shiboken2.isValid` 判断控件存活
+* **文档**：`CLAUDE.md` 结构树与 UI 分层规范、`SKILL.md` 同步移除 `Abqt`，只保留 `AbWidgets`（基础控件）与 `AbGui`（交互组件）
 
 ### 2026-12-18: 合并远端 e53dbeb（树形面板 / AbGui / MenuBar）
 * **背景**：推送被拒，远端 `origin/main` 多出提交 `e53dbeb 添加tree`；本地提交 `db54d96` 基于旧结构，config 命名与 UI 布局均不同

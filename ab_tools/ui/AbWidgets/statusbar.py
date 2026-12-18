@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """全局状态栏单例 — 自建底部控件，管理状态文字和进度条"""
 from PySide2 import QtWidgets, QtCore
-from ..Abqt import is_alive
+from shiboken2 import isValid
 from ... import config
 
 
@@ -32,7 +32,7 @@ class StatusBar:
         """控件不存在或已被父窗口销毁时重建（无 QApplication 时跳过）"""
         if QtWidgets.QApplication.instance() is None:
             return
-        if not is_alive(self._widget):
+        if not isValid(self._widget):
             self._build()
 
     # ---- 构建 ----
