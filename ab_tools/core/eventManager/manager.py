@@ -18,6 +18,12 @@ try:
 except ImportError:
     MAYA_AVAILABLE = False
 
+# 批处理/无界面环境下 executeDeferred 可能不存在
+DEFER_AVAILABLE = MAYA_AVAILABLE and hasattr(maya.utils, "executeDeferred")
+
+# Python 主线程（Maya 中即 UI 主线程）
+_MAIN_THREAD_ID = threading.main_thread().ident
+
 
 class EventManager:
     """事件管理器类 - 单例模式实现"""
@@ -71,8 +77,17 @@ class EventManager:
                 return True
         return False
 
-    def emit(self, event_type: str, *args, run_in_main_thread: bool = False, **kwargs) -> int:
-        """触发事件"""
+    def emit(self, event_type: str, *args, run_in_main_thread=None, **kwargs) -> int:
+        """触发事件
+
+        Args:
+            event_type: str - 事件类型
+            run_in_main_thread: bool|None - None 自动（非主线程时转主线程）、
+                False 强制当前线程执行、True 强制转主线程
+
+        Returns:
+            int: 已派发的回调数量
+        """
         if event_type not in self.EVENT_TYPES:
             raise ValueError(
                 f"未定义的事件类型: {event_type}。"
@@ -86,9 +101,14 @@ class EventManager:
                 return 0
             callbacks = self._events[event_type].copy()
 
+        # 非主线程触发时自动转到主线程，避免回调直接操作 Qt 控件导致崩溃
+        defer = (run_in_main_thread is not False
+                 and DEFER_AVAILABLE
+                 and threading.current_thread().ident != _MAIN_THREAD_ID)
+
         for callback in callbacks:
             try:
-                if run_in_main_thread and MAYA_AVAILABLE:
+                if defer:
                     maya.utils.executeDeferred(
                         self._safe_execute_callback, callback, *args, **kwargs
                     )
@@ -101,7 +121,7 @@ class EventManager:
                     exc_info=True
                 )
 
-        self._logger.debug(f"事件 '{event_type}' 触发完成，执行了 {executed_count} 个回调")
+        self._logger.debug(f"事件 '{event_type}' 触发完成，派发 {executed_count} 个回调")
         return executed_count
 
     def _safe_execute_callback(self, callback: Callable, *args, **kwargs):

@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.ab_bak
+
+# AB Tools 运行时数据
+ab_tools/prefs/*.json
+ab_tools/prefs/logs/
+tools_run/*
+
+# 本机配置
+.claude/settings.local.json
+
+# 系统
+.DS_Store
+Thumbs.db

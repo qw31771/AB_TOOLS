@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import os
-from PySide2.QtWidgets import QApplication
 from .path import Path
 
 # --- 1. 路径（从 path 模块统一引用） ---
@@ -10,23 +9,29 @@ PATH_TOOLS = Path.TOOLS
 PATH_PREFS = Path.PREFS
 
 # --- 2. 缩放转换（基于屏幕分辨率） ---
+BASE_DPI: float = 96.0          # 100% 缩放基准 DPI
+DEFAULT_ICON: str = "pythonFamily.png"
 _SCALING = None
 
 
 def _detect_scaling():
-    """从屏幕 DPI 计算缩放比（96 = 基准）"""
+    """从屏幕 DPI 计算缩放比（96 = 基准）
+
+    QApplication 尚未创建时不缓存结果，等 Maya 界面就绪后再计算，
+    避免早期调用把缩放永久锁死为 1.0。
+    """
     global _SCALING
     if _SCALING is not None:
         return _SCALING
     try:
+        from PySide2.QtWidgets import QApplication
         app = QApplication.instance()
-        if app:
-            screen = app.primaryScreen()
-            _SCALING = screen.logicalDotsPerInch() / 96.0
-        else:
-            _SCALING = 1.0
-    except:
-        _SCALING = 1.0
+        if app is None:
+            return 1.0
+        screen = app.primaryScreen()
+        _SCALING = screen.logicalDotsPerInch() / BASE_DPI if screen else 1.0
+    except Exception:
+        return 1.0
     return _SCALING
 
 
@@ -48,7 +53,7 @@ def get_px(value, scope=None, key=None):
     return default
 
 
-def fetch_icon_path(name, default="pythonFamily.png"):
+def fetch_icon_path(name, default=DEFAULT_ICON):
     """根据图标名返回绝对路径"""
     path = os.path.join(PATH_ICONS, name + ".png")
     if os.path.exists(path):

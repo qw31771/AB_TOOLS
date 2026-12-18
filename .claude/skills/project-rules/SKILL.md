@@ -36,10 +36,10 @@ description: AB Tools 项目开发规范，AI 和开发者必须遵守的编码�
 
 | 层 | 文件 | 职责 |
 |---|---|---|
-| 安装 | `install.py` | 拖放安装，注入 sys.path |
+| 安装 | `install.py` | 拖放安装，注入 sys.path；userSetup.py 按编码探测读写并备份 |
 | 引导 | `ab_tools/__init__.py` | 模块重载，提供 init/run 入口 |
-| 逻辑 | `ab_tools/main.py` | 工具架创建、按钮注册、UI 路由 |
-| 表现 | `ab_tools/ui/` | PySide2 界面实现 |
+| 逻辑 | `ab_tools/main.py` | 工具架创建、按钮注册、UI 路由；batch 模式跳过界面创建 |
+| 表现 | `ab_tools/ui/` | PySide2 界面实现（QDockWidget）；AbWidgets 控件 / Abqt 行为；界面未就绪时返回 None |
 
 ## 目录与文件约束
 
@@ -52,11 +52,18 @@ description: AB Tools 项目开发规范，AI 和开发者必须遵守的编码�
 ## 模块初始化规范
 
 - 每个文件夹都必须有 `__init__.py`，用于提供外部调用内部模块的结构接口
-- `__init__.py` **只能**包含：结构调用、固定变量定义、类型声明。**严禁**逻辑运算和复杂计算
+- `__init__.py` **只能**包含：结构调用、固定变量定义、类型声明。**严禁**逻辑运算和复杂计算（例外：`config/__init__.py` 中面向偏好的薄封装函数，只做参数转发与默认值处理）
 - 所有逻辑运算在同文件夹下的其他专门文件中实现
 - 外部代码**只能**通过 `__init__.py` 导入，严禁直接导入内部逻辑文件
 - 当内部逻辑文件新增外部可调用的函数时，必须在 `__init__.py` 中相应添加导入
 - `__init__.py` 中每个导出结构必须包含 docstring，说明：功能描述、参数类型、返回值类型
+
+## UI 分层规范
+
+- `ui/AbWidgets/`：只放可视控件（view），负责界面构件与布局，不承载通用行为工具
+- `ui/Abqt/`：只放 Qt 行为/逻辑工具（非可视），如控件存活判断、窗口居中、等待光标、动态样式刷新
+- 外部统一通过 `from ab_tools.ui import Abqt` / `AbWidgets` 使用，禁止在业务脚本里重复实现通用行为
+- 新增逻辑在 `Abqt/helpers.py`（或同级新文件）实现，再到 `Abqt/__init__.py` 导入并加入 `__all__`
 
 ## 事件管理规范
 
@@ -71,8 +78,8 @@ description: AB Tools 项目开发规范，AI 和开发者必须遵守的编码�
 ## 状态栏规范
 
 - **单例模式**：`StatusBar` 全局唯一实例，通过 `from ab_tools import statusbar` 调用
-- **全局进度**：所有模块的进度反馈统一通过 `statusbar.set_progress(0-100)` 和 `statusbar.set_status("文字")`
-- **UI 绑定**：`statusbar.bind(label, bar)` 由 `main_window.py` 初始化时调用一次，绑定底部控件
+- **全局进度**：`statusbar.set_status("文字")` 为统一状态接口；`statusbar.set_progress(0-100)` 供后续工具接入（当前预留）
+- **自动重建**：控件随窗口销毁后由单例重建；`main_window.closeEvent` 调用 `release()` 释放引用
 - **禁止**在模块中直接操作底部 UI 控件，必须通过 `statusbar` 接口
 
 ## core 模块扩展规范

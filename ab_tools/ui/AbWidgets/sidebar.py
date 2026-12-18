@@ -22,7 +22,7 @@ class Sidebar(QtWidgets.QWidget):
         self.setAttribute(QtCore.Qt.WA_StyledBackground, True)
         self.setFixedWidth(self._GRAB_WIDTH)
         self.setCursor(QtCore.Qt.PointingHandCursor)
-        self.setToolTip("点击缩小窗口")
+        self.setToolTip(config.Sidebar.TIP_COLLAPSE)
         self.setStyleSheet(f"background-color: {config.Sidebar.BG_COLOR};")
 
     # ---- 公开 ----
@@ -46,7 +46,7 @@ class Sidebar(QtWidgets.QWidget):
         self.setStyleSheet(f"background-color: {config.Sidebar.COLLAPSED_BG_COLOR};")
         if self._dock:
             self._dock.setFixedWidth(config.Sidebar.COLLAPSED_WIDTH)
-        self.setToolTip("点击还原窗口")
+        self.setToolTip(config.Sidebar.TIP_EXPAND)
         self._collapsed = True
         self.show()
 
@@ -56,13 +56,13 @@ class Sidebar(QtWidgets.QWidget):
         self.hide()
         if self._dock:
             self._dock.setMinimumWidth(config.MainWindow.MIN_WIDTH)
-            self._dock.setMaximumWidth(16777215)
+            self._dock.setMaximumWidth(int(config.Sidebar.MAX_WIDTH))
             self._dock.resize(self._normal_width, self._dock.height())
         if self._content:
             self._content.show()
         self.setFixedWidth(self._GRAB_WIDTH)
         self.setStyleSheet(f"background-color: {config.Sidebar.BG_COLOR};")
-        self.setToolTip("点击缩小窗口")
+        self.setToolTip(config.Sidebar.TIP_COLLAPSE)
         self._collapsed = False
         self.show()
 
@@ -73,7 +73,7 @@ class Sidebar(QtWidgets.QWidget):
 
     def enterEvent(self, event):
         if not self._collapsed:
-            self.setFixedWidth(self._GRAB_WIDTH * 2)
+            self.setFixedWidth(self._GRAB_WIDTH * config.Sidebar.HOVER_SCALE)
             self.setStyleSheet(f"background-color: {config.Sidebar.COLLAPSED_BG_COLOR};")
 
     def leaveEvent(self, event):

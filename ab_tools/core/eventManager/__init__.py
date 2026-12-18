@@ -48,9 +48,19 @@ def unsubscribe(event_type: str, callback: callable) -> bool:
     return get_event_manager().unsubscribe(event_type, callback)
 
 
-def emit(event_type: str, *args, run_in_main_thread: bool = False, **kwargs) -> int:
-    """触发事件"""
-    return get_event_manager().emit(event_type, *args, run_in_main_thread=run_in_main_thread, **kwargs)
+def emit(event_type: str, *args, run_in_main_thread=None, **kwargs) -> int:
+    """触发事件
+
+    Args:
+        event_type: str - 已注册的事件类型常量
+        run_in_main_thread: bool|None - None 自动（非主线程时转主线程）、
+            False 强制当前线程执行、True 强制转主线程
+
+    Returns:
+        int: 派发的回调数量
+    """
+    return get_event_manager().emit(
+        event_type, *args, run_in_main_thread=run_in_main_thread, **kwargs)
 
 
 def register_event_type(event_type: str, description: str = "") -> bool:

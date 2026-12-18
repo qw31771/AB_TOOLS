@@ -4,7 +4,7 @@
 作者 : "abin"
 邮箱 : "qw31771@gmail.com"
 
-开发工具工具 : 
+开发工具 : 
 pyside2 GUI
 maya 2022+
 python3
@@ -17,13 +17,15 @@ VS Code
 AB_TOOLS/ - 项目根目录
 ├── install.py - Maya拖放安装脚本，包含onMayaDroppedPythonFile函数，用于将插件路径添加到Maya的sys.path环境变量
 ├── CLAUDE.md - 项目配置和文档文件，记录项目结构、目标、使用和维护规范
-├── base.md - 基础文档模板，包含项目基本信息
+├── .gitignore - 忽略 __pycache__、运行日志与本机配置
 ├── ab_tools/ - 插件主模块目录，Maya启动后加载的核心插件代码
 │   ├── __init__.py - 插件根接口，聚合核心模块（eventManager等）并提供init/run入口
 │   ├── main.py - 插件主程序入口，包含工具架创建、脚本启动按钮和UI路由功能
+│   ├── reloadTools.py - 开发期模块重载（基础设施优先，根模块最后）
 │   ├── config/ - 配置文件目录，包含配置数据和接口类
 │   │   ├── __init__.py - 配置接口类（Config）
-│   │   └── config_data.py - 配置数据模块，包含路径计算和基础数值定义
+│   │   ├── config_data.py - 配置数据模块，包含路径计算和基础数值定义
+│   │   └── path.py - 资源路径定义（config 与 preferences 共用，无包内依赖）
 │   ├── core/ - 核心模块目录，各模块独立子目录，每个模块自带__init__.py接口
 │   │   ├── __init__.py - core路由分发器，聚合各子模块接口
 │   │   ├── eventManager/ - 信号大厅（观察者模式/单例）
@@ -35,15 +37,19 @@ AB_TOOLS/ - 项目根目录
 │   ├── icons/ - 图标资源目录，用于存放插件所需的所有图标文件
 │   ├── prefs/ - 运行时偏好数据目录，存放各模块的 JSON 偏好文件
 │   └── ui/ - 界面文件目录，包含PySide2界面实现
-│       ├── __init__.py - UI模块初始化文件
-│       ├── main_window.py - 主窗口界面实现（纯布局编排）
-│       └── AbWidgets/ - 自定义UI组件目录
+│       ├── __init__.py - UI模块接口：show() 显示主窗口，导出 Abqt / AbWidgets
+│       ├── main_window.py - 主窗口界面实现（QDockWidget，纯布局编排）
+│       ├── Abqt/ - UI 逻辑层（Qt 行为辅助，非可视控件）
+│       │   ├── __init__.py - 对外接口：聚合导出逻辑函数
+│       │   └── helpers.py - 通用行为：存活判断 / 窗口居中 / 等待光标 / 样式刷新
+│       └── AbWidgets/ - 自定义UI组件目录（可视控件）
 │           ├── __init__.py - 组件模块初始化文件
 │           ├── sidebar.py - 右侧折叠侧边栏控件（抓取条 + 折叠/展开交互）
-│           └── statusbar.py - 全局状态栏单例（底部状态文字 + 进度条）
-├── tools/ - 工具脚本目录（预留，用于存放可管理的外部脚本）
-├── tools_icons/ - 工具图标目录（预留，用于存放工具专用图标）
-└── tools_run/ - 工具运行目录（预留，用于存放运行时生成的文件）
+│           ├── statusbar.py - 全局状态栏单例（底部状态文字 + 进度条）
+│           └── toolbar.py - 按钮栏（横幅下方的操作按钮横条）
+├── tools/ - 工具脚本目录（规划中，尚未创建）
+├── tools_icons/ - 工具图标目录（规划中，尚未创建）
+└── tools_run/ - 工具运行目录（规划中，尚未创建）
 
 ---
 
@@ -59,13 +65,14 @@ AB_TOOLS/ - 项目根目录
 ## 2. 核心架构与逻辑
 项目遵循 **“安装 -> 引导 -> 逻辑 -> 表现”** 的解耦架构。
 
-* **安装逻辑 (`install.py`)**：利用 `onMayaDroppedPythonFile` 回调。负责获取当前路径、注入 `sys.path` 并执行 `ab_tools.startup()`。
+* **安装逻辑 (`install.py`)**：利用 `onMayaDroppedPythonFile` 回调。负责获取当前路径、注入 `sys.path`，按 BOM/候选编码读写 `userSetup.py`（修改前备份为 `*.ab_bak`），最后执行 `ab_tools.init()`。
 * **引导逻辑 (`ab_tools/__init__.py`)**：负责模块重载（Reload）策略，确保开发阶段代码修改能即时生效，并调用 `main.py` 的初始化函数。
 * **管理逻辑 (`ab_tools/main.py`)**：
     * **自启动逻辑**：在 Maya 顶层控制栏创建 `AB_TOOLS` 工具架。
-    * **交互逻辑**：创建 `shelfButton`（包含 `base` 和 `hover` 双态图标）及隔离符。
+    * **批处理保护**：`batch` 模式下自动跳过工具架与状态栏创建，避免后台启动报错。
+    * **交互逻辑**：创建 `shelfButton`（单图标）及隔离符。
     * **路由逻辑**：按钮触发后，调用 `ui/` 目录下的接口，不直接包含 UI 布局代码。
-* **UI 表现层 (`ab_tools/ui/`)**：基于 PySide2 和 `MayaQWidgetDockableMixin` 实现可停靠的窗口。
+* **UI 表现层 (`ab_tools/ui/`)**：基于 PySide2 的 `QDockWidget` 实现可停靠的窗口；batch/界面未就绪时返回 `None` 而不报错。
 
 ## 3. 开发规范 (AI 与开发者必读)
 
@@ -87,7 +94,7 @@ AB_TOOLS/ - 项目根目录
 5.  **结构同步要求**：每次项目目录结构发生变化时，必须立即更新 `CLAUDE.md` 文件中的项目结构部分，保持文档与实际结构一致。
 6.  **模块初始化规范**：
     * **__init__文件要求**：每个文件夹都必须包含 `__init__.py` 文件，用于提供外部调用内部模块的结构接口。
-    * **功能限制**：`__init__.py` 文件只能包含结构调用、固定变量定义和类型声明，严禁进行逻辑运算和复杂计算。
+    * **功能限制**：`__init__.py` 文件只能包含结构调用、固定变量定义和类型声明，严禁进行逻辑运算和复杂计算（例外：`config/__init__.py` 中面向偏好的薄封装函数，只做参数转发与默认值处理）。
     * **逻辑分离**：所有逻辑运算必须在同文件夹下的其他专门文件中实现，`__init__.py` 仅负责导入和暴露这些功能。
     * **访问控制**：外部代码只能通过 `__init__.py` 导入和访问模块功能，严禁直接导入内部逻辑文件。
     * **接口扩展**：当内部逻辑文件新增需要外部调用的函数时，必须在 `__init__.py` 中添加相应的导入和暴露结构。
@@ -129,12 +136,18 @@ AB_TOOLS/ - 项目根目录
       例：`from ab_tools import logger; logger.info("xxx")`
     * **接口与逻辑分离**：每个子目录内的 `__init__.py` 只做结构导入和常量定义，逻辑实现在同目录的其他文件中。
     * **文档同步**：新增模块后同步更新本项目结构部分。
+9.  **UI 分层规范**：
+    * **AbWidgets**：只放可视控件（view），负责界面构件与布局，不得承载通用行为工具。
+    * **Abqt**：只放 Qt 行为/逻辑工具（非可视），如控件存活判断、窗口居中、等待光标、动态样式刷新。
+    * **统一出口**：外部通过 `from ab_tools.ui import Abqt` / `AbWidgets` 使用，禁止在业务脚本里重复实现通用行为。
+    * **扩展方式**：新增逻辑在 `Abqt/helpers.py`（或同级新文件）实现，再到 `Abqt/__init__.py` 导入并加入 `__all__`。
 
 
 ##  操作指南
 1.  **安装**：将整个 `AB_TOOLS` 文件夹存放在任意位置，拖拽 `install.py` 到 Maya 视图窗口。
 2.  **启动**：点击工具架 `AB_TOOLS` 上的图标。
 3.  **开发**：在 `ui/` 目录下编写新界面，在 `main.py` 中注册对应的启动按钮。
+4.  **UI 分层**：可视控件放 `ui/AbWidgets/`；通用行为逻辑放 `ui/Abqt/helpers.py`，再从 `Abqt/__init__.py` 导出。
 
 ### 脚本格式规范
 * **编码**：统一使用 `# -*- coding: utf-8 -*-`。
@@ -143,13 +156,42 @@ AB_TOOLS/ - 项目根目录
 * **路径处理**：使用 `os.path` 进行动态路径获取，禁止使用绝对路径。
 * **配置分层规范**：
     * **config_data.py**：仅存放物理路径计算、Maya API 原始值读取、基础数值定义。
+    * **path.py**：只定义资源物理路径，被 config 与 preferences 共用。
     * **__init__.py (Config 类)**：负责将数据组装成逻辑对象。严禁在业务代码中直接 import config_data，必须通过 Config 类访问。
 ### 配置管理双层准则 (Strict Separation)
 1. **数值修改准则**：所有涉及具体的像素数值（如按钮宽、窗口高、边距值）必须写在 `对应文件/__init__.py` 中。
-2. **逻辑修改准则**：涉及路径拼接算法、DPI 获取方式、数学计算公式的修改，必须在 ``对应文件/对应文件_data.py`
+2. **逻辑修改准则**：涉及路径拼接算法、DPI 获取方式、数学计算公式的修改，必须在 `config_data.py` 或 `path.py` 中实现。
 **严禁**在 逻辑文件中硬编码业务数值。
 
 ##  可操作维护记录 (上下文追踪)
+
+### 2026-12-09: 批处理启动修复与仓库清理
+* **修改目标**：修复 batch 模式报错，清理无用文件/过期记录，保证提交完整
+* **代码修改**：
+  * `ab_tools/main.py` - `batch` 模式下跳过工具架与状态栏创建（`cmds.about(batch=True)`），后台启动不再抛 `$gShelfTopLevel` 未定义
+  * `ab_tools/ui/main_window.py` - `MQtUtil.mainWindow()` 为空/0 时返回 `None`，`show_main_ui()` 随之返回 `None`，避免 `int(None)` TypeError
+* **仓库清理**：
+  * 新增 `.gitignore`；取消跟踪 18 个 `*.pyc` 与 `prefs/window.json`；`prefs/.gitkeep` 保留目录
+  * `ab_tools/ui/AbWidgets/toolbar.py` 纳入版本管理（此前未被跟踪，仅提交已跟踪改动会导致换机后 `import ab_tools` 失败）
+  * 删除 `base.md`（与 CLAUDE.md 重复）、`.claude/settings.local.json`（本机配置且路径过期）、`ab_tools/icons/edit/` 下 4 个未引用图标、孤儿 `tree_menu.cpython-37.pyc`
+  * 当时保留的空目录 `ab_tools/ui/Aqt.py`，已于同日按需求重命名为 `ui/Abqt/`
+* **UI 分层**：新增 `ab_tools/ui/Abqt/`（`__init__.py` 对外导出、`helpers.py` 实现 Qt 通用行为）；`AbWidgets/statusbar.py` 改用 `Abqt.is_alive`；`ui/__init__.py` 导出 `Abqt`，可视控件仍全部留在 `AbWidgets/`
+* **文档同步**：结构树与架构描述对齐实际代码（`QDockWidget`、`init()`、单图标、`config/path.py`、`reloadTools.py`、`toolbar.py`、`Abqt/`、`tools*/` 标注“规划中”）；补充 `config/__init__.py` 薄封装例外与 UI 分层规范
+* **硬编码收敛**：`config/__init__.py` 新增 `Layout`、`ToolBar`、`StatusBar`、`Text` 类，把 QSS 模板、防抖时长、悬停倍数、最大宽度、提示文案、启动命令等收进 config；`config_data.py` 抽出 `BASE_DPI`、`DEFAULT_ICON`；`main.py`、`ui/__init__.py`、`ui/main_window.py`、`ui/AbWidgets/{statusbar,toolbar,sidebar}.py` 全部改为引用 config；`install.py` 的提示、编码、目录名抽为模块常量
+* **验证**：mayapy 2022 编译通过；batch 下 `init()` 正常跳过、`run()` 返回 `None` 不报错；既有缺陷冒烟通过；config 契约检查 0 缺失；全部 QSS 模板 format 渲染正常
+
+### 2026-12-07: 缺陷修复（不改变功能与目录结构）
+* **修改目标**：只修稳定性缺陷，保持原有功能、目录结构、UI 布局与配置数值不变
+* **修改文件与缺陷**：
+  * `ab_tools/ui/AbWidgets/statusbar.py` - 单例持有已被窗口销毁的控件：控件失效时自动重建，新增 `release()`，无 QApplication 时安全跳过
+  * `ab_tools/ui/main_window.py` - `closeEvent` 调用 `StatusBar().release()`，关闭窗口后释放单例对旧控件的引用
+  * `install.py` - `userSetup.py` 固定按 utf-8 读取会在 GBK/带 BOM 文件上抛异常：改为 BOM 探测 + utf-8/gbk 回退，写回保持原编码；修改前备份为 `*.ab_bak`
+  * `ab_tools/core/eventManager/manager.py`、`__init__.py` - 子线程 `emit` 会直接在子线程执行回调：非主线程自动经 `executeDeferred` 转主线程，无该函数的环境降级为当前线程；`run_in_main_thread` 默认值改为 `None`（自动）
+  * `ab_tools/main.py` - `statusFieldButton` 查询/创建失败会中断整个启动：查询与创建加保护，缺失时只警告并继续切工具架
+  * `ab_tools/config/config_data.py` - QApplication 就绪前调用 DPI 会把缩放永久锁成 1.0：无 app 时不缓存，界面就绪后再计算；PySide2 改为惰性导入
+  * `ab_tools/ui/AbWidgets/toolbar.py` - `QtWidgets.QIcon` 不存在（QIcon 在 QtGui），带图标按钮无图标：改用 `QtGui.QIcon`
+* **验证**：mayapy 2022 编译 18 个源文件通过；缺陷冒烟 20 项通过（事件线程、userSetup 编码/备份、状态栏父级缺失降级）
+* **未改动**：目录结构、模块划分、UI 布局、文案与像素配置、既有规范内容
 
 ### 2026-04-19: 添加 Maya 自启动功能
 * **修改目标**：实现插件在 Maya 启动时自动加载，无需每次手动拖拽安装
